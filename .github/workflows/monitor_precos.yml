@@ -1,0 +1,68 @@
+name: Monitor Precos Ar LG Dual Inverter
+
+on:
+  schedule:
+    # 4 verificacoes diarias automaticas (Horario de Brasilia UTC-3):
+    # 08:15 BRT (11:15 UTC), 12:45 BRT (15:45 UTC), 17:15 BRT (20:15 UTC), 21:45 BRT (00:45 UTC)
+    - cron: "15 11,20 * * *"
+    - cron: "45 0,15 * * *"
+  workflow_dispatch:
+    inputs:
+      enviar_email_teste:
+        description: "Enviar e-mail de teste agora (mesmo se o preco estiver acima da meta)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor-ar-lg-state
+  cancel-in-progress: false
+
+jobs:
+  verificar-precos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Executar testes de sanidade dos filtros
+        run: |
+          if [ -d "monitor-ar-lg/src" ] && [ ! -d "src" ]; then cd monitor-ar-lg; fi
+          python -m unittest discover -s tests -p "test_*.py"
+
+      - name: Coletar precos e disparar alerta se atingir meta
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_TO_EMAIL: ${{ secrets.ALERT_TO_EMAIL }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+        run: |
+          if [ -d "monitor-ar-lg/src" ] && [ ! -d "src" ]; then cd monitor-ar-lg; fi
+          EXTRA_ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.enviar_email_teste }}" = "true" ]; then
+            EXTRA_ARGS="--force-email"
+          fi
+          python -m src.main $EXTRA_ARGS
+
+      - name: Salvar historico CSV e estado anti-spam no repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/latest_state.json data/price_history.csv monitor-ar-lg/data/latest_state.json monitor-ar-lg/data/price_history.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(monitor): atualiza historico de precos [skip ci]"
+            git push
+          fi
