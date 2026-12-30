@@ -1,6 +1,7 @@
 import html
 import logging
 import os
+import re
 import smtplib
 import ssl
 from datetime import datetime, timedelta, timezone
@@ -19,12 +20,42 @@ def format_brl(value: float) -> str:
     return "R$ " + formatted.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def sanitize_secret_email(raw_value: str, prefix_name: str) -> str:
+    """Limpa prefixos acidentais (ex.: 'SMTP_USER:') e quebras de linha."""
+    cleaned = (raw_value or "").strip()
+    cleaned = re.sub(rf"^{re.escape(prefix_name)}\s*:\s*", "", cleaned, flags=re.I)
+    for line in cleaned.splitlines():
+        candidate = line.strip()
+        candidate = re.sub(rf"^{re.escape(prefix_name)}\s*:\s*", "", candidate, flags=re.I)
+        if "@" in candidate:
+            return candidate.replace(" ", "")
+    return cleaned.replace(" ", "")
+
+
+def sanitize_secret_password(raw_value: str, is_gmail: bool) -> str:
+    """Limpa prefixo acidental 'SMTP_PASSWORD:' e espaços invisíveis de Senha de App do Google."""
+    cleaned = (raw_value or "").strip()
+    cleaned = re.sub(r"^SMTP_PASSWORD\s*:\s*", "", cleaned, flags=re.I)
+    first_line = cleaned.splitlines()[0].strip() if cleaned else ""
+    if is_gmail:
+        # Senhas de App do Google nunca possuem espaços reais (são 16 letras contínuas)
+        return re.sub(r"\s+", "", first_line)
+    return first_line
+
+
 def infer_smtp_server(smtp_user: str) -> Tuple[str, int]:
     """Detecta automaticamente o servidor SMTP pelo domínio do remetente."""
     domain = (smtp_user.split("@")[-1] if "@" in smtp_user else "").lower().strip()
     if domain in ("gmail.com", "googlemail.com"):
         return ("smtp.gmail.com", 587)
-    if domain in ("hotmail.com", "outlook.com", "live.com", "msn.com", "hotmail.com.br", "outlook.com.br"):
+    if domain in (
+        "hotmail.com",
+        "outlook.com",
+        "live.com",
+        "msn.com",
+        "hotmail.com.br",
+        "outlook.com.br",
+    ):
         return ("smtp-mail.outlook.com", 587)
     if "yahoo." in domain:
         return ("smtp.mail.yahoo.com", 587)
@@ -73,16 +104,14 @@ def build_email_content(
             )
     subject = f"{subject_prefix} ({' | '.join(summary_parts)})"
 
-    # Combo total
     total_best = sum(r.best_overall.spot_price for r in results if r.best_overall)
     total_wc = sum(
         r.best_webcontinental.spot_price for r in results if r.best_webcontinental
     )
     has_full_wc = all(r.best_webcontinental is not None for r in results)
 
-    # Plain-text fallback
     text_lines = [
-        f"Monitor Automático — Ar-Condicionado LG Dual Inverter Quente e Frio (220V)",
+        "Monitor Automático — Ar-Condicionado LG Dual Inverter Quente e Frio (220V)",
         f"Atualizado em: {now_str}",
         "",
     ]
@@ -109,7 +138,6 @@ def build_email_content(
     if has_full_wc:
         text_lines.append(f"Combo (2 aparelhos direto na WebContinental): {format_brl(total_wc)}")
 
-    # HTML Email
     cards_html = []
     for r in results:
         best = r.best_overall
@@ -162,9 +190,7 @@ def build_email_content(
             """
 
         other_rows = []
-        shown_urls = {
-            o.url for o in (wc, lg) if isinstance(o, Offer)
-        }
+        shown_urls = {o.url for o in (wc, lg) if isinstance(o, Offer)}
         for extra in r.all_offers[:5]:
             if extra.url in shown_urls:
                 continue
@@ -257,22 +283,68 @@ def build_email_content(
     return subject, "\n".join(text_lines), html_body
 
 
-def send_alert_email(subject: str, text_body: str, html_body: str) -> None:
-    """Envia e-mail via SMTP TLS/SSL lendo credenciais exclusivamente de variáveis de ambiente."""
-    smtp_user = (os.environ.get("SMTP_USER") or "").strip()
-    smtp_password = (os.environ.get("SMTP_PASSWORD") or "").strip()
-    to_raw = (os.environ.get("ALERT_TO_EMAIL") or smtp_user).strip()
-
-    if not smtp_user or not smtp_password or not to_raw:
-        raise RuntimeError(
-            "Variáveis SMTP_USER, SMTP_PASSWORD e ALERT_TO_EMAIL são obrigatórias para envio de e-mail."
+def _authenticate_smtp(server: smtplib.SMTP, smtp_user: str, smtp_password: str) -> None:
+    """Autentica via AUTH PLAIN capturando o código real do servidor antes de desconexão."""
+    server.user, server.password = smtp_user, smtp_password
+    try:
+        server.auth("PLAIN", server.auth_plain)
+    except smtplib.SMTPAuthenticationError as exc:
+        err_msg = (
+            exc.smtp_error.decode("utf-8", "ignore")
+            if isinstance(exc.smtp_error, bytes)
+            else str(exc.smtp_error)
         )
+        raise RuntimeError(
+            f"Falha de login SMTP (codigo {exc.smtp_code}): {err_msg}. "
+            f"Verifique se SMTP_USER eh um Gmail valido e se SMTP_PASSWORD eh uma Senha de App de 16 letras do Google."
+        ) from exc
 
+
+def send_alert_email(subject: str, text_body: str, html_body: str) -> None:
+    """Envia e-mail via SMTP TLS/SSL lendo e higienizando credenciais de variáveis de ambiente."""
+    smtp_user = sanitize_secret_email(os.environ.get("SMTP_USER") or "", "SMTP_USER")
     default_host, default_port = infer_smtp_server(smtp_user)
     smtp_host = (os.environ.get("SMTP_HOST") or default_host).strip()
     smtp_port = int((os.environ.get("SMTP_PORT") or str(default_port)).strip())
 
-    recipients = [addr.strip() for addr in to_raw.split(",") if addr.strip()]
+    is_gmail = "gmail.com" in smtp_host.lower()
+    smtp_password = sanitize_secret_password(
+        os.environ.get("SMTP_PASSWORD") or "", is_gmail=is_gmail
+    )
+
+    to_raw_env = (os.environ.get("ALERT_TO_EMAIL") or "").strip()
+    to_raw_env = re.sub(r"^ALERT_TO_EMAIL\s*:\s*", "", to_raw_env, flags=re.I)
+    recipients = [
+        sanitize_secret_email(addr, "ALERT_TO_EMAIL")
+        for addr in to_raw_env.split(",")
+        if "@" in addr
+    ]
+    if not recipients and "@" in smtp_user:
+        recipients = [smtp_user]
+
+    # Log de diagnostico 100% seguro (nao expoe credenciais nem e-mails em repositorios publicos)
+    user_domain = smtp_user.split("@")[-1] if "@" in smtp_user else "FORMATO_SEM_ARROBA"
+    LOGGER.info(
+        "Diagnostico SMTP seguro -> Servidor=%s:%d | Dominio remetente=@%s | Tamanho da senha limpa=%d caracteres | Destinatarios=%d",
+        smtp_host,
+        smtp_port,
+        user_domain,
+        len(smtp_password),
+        len(recipients),
+    )
+
+    if not smtp_user or "@" not in smtp_user or not smtp_password or not recipients:
+        raise RuntimeError(
+            "Credenciais incompletas nos Secrets: verifique se SMTP_USER contem um e-mail valido com '@', "
+            "SMTP_PASSWORD nao esta vazio e ALERT_TO_EMAIL contem um e-mail valido."
+        )
+
+    if is_gmail and len(smtp_password) != 16:
+        LOGGER.warning(
+            "ATENCAO: Para Gmail, a Senha de App do Google tem exatamente 16 letras (a senha informada possui %d caracteres). "
+            "A senha normal da conta Google NAO funciona via SMTP.",
+            len(smtp_password),
+        )
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
@@ -284,14 +356,15 @@ def send_alert_email(subject: str, text_body: str, html_body: str) -> None:
     context = ssl.create_default_context()
     if smtp_port == 465:
         with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=25, context=context) as server:
-            server.login(smtp_user, smtp_password)
+            server.ehlo()
+            _authenticate_smtp(server, smtp_user, smtp_password)
             server.sendmail(smtp_user, recipients, msg.as_string())
     else:
         with smtplib.SMTP(smtp_host, smtp_port, timeout=25) as server:
             server.ehlo()
             server.starttls(context=context)
             server.ehlo()
-            server.login(smtp_user, smtp_password)
+            _authenticate_smtp(server, smtp_user, smtp_password)
             server.sendmail(smtp_user, recipients, msg.as_string())
 
     LOGGER.info(
