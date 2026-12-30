@@ -1,0 +1,90 @@
+{
+  "currency": "BRL",
+  "min_further_drop_for_realert": 30.0,
+  "products": [
+    {
+      "id": "suite_9000_qf",
+      "room": "Suíte (12,76 m²)",
+      "label": "LG Dual Inverter AI Voice 9.000 BTUs Quente e Frio 220V",
+      "btus": 9000,
+      "good_price": 2250.00,
+      "super_deal": 2100.00,
+      "min_valid_price": 1350.00,
+      "max_valid_price": 4500.00,
+      "required_any_keywords": ["9000", "9.000"],
+      "required_cycle_keywords": ["quente"],
+      "forbidden_keywords": [
+        "so frio",
+        "só frio",
+        "somente frio",
+        "ciclo frio",
+        "s3-q09",
+        "s3nq09",
+        "s3uq09",
+        "s4-q09",
+        "s4nq09",
+        "usado",
+        "reembalado",
+        "suporte",
+        "controle remoto",
+        "defletor",
+        "127v",
+        "110v"
+      ],
+      "webcontinental_slugs": [
+        "ar-condicionado-lg-dual-inverter-ai-voice-9000-btus-quente-e-frio-220v-s3-w09aa31e-010101001j90824221",
+        "ar-condicionado-lg-dual-inverter-ai-voice-9000-btus-quente-e-frio-220v-003082005109",
+        "ar-condicionado-split-hi-wall-inverter-lg-9000-btus-quente-e-frio-220v-monofasico-s3nw09aa31e-eb2gam1-000802001526"
+      ],
+      "webcontinental_queries": [
+        "LG Dual Inverter 9000 Quente e Frio",
+        "S3-W09AA31"
+      ],
+      "buscape_urls": [
+        "https://www.buscape.com.br/ar-condicionado/ar-condicionado-split-hi-wall-lg-ai-dual-inverter-voice-9000-btus-quente-frio-inverter-s3-w09aa31e"
+      ]
+    },
+    {
+      "id": "sala_18000_qf",
+      "room": "Sala + Cozinha Aberta (~25,7 m²)",
+      "label": "LG Dual Inverter AI Voice 18.000 BTUs Quente e Frio 220V",
+      "btus": 18000,
+      "good_price": 3599.00,
+      "super_deal": 3380.00,
+      "min_valid_price": 2100.00,
+      "max_valid_price": 7500.00,
+      "required_any_keywords": ["18000", "18.000"],
+      "required_cycle_keywords": ["quente"],
+      "forbidden_keywords": [
+        "so frio",
+        "só frio",
+        "somente frio",
+        "ciclo frio",
+        "s3-q18",
+        "s3nq18",
+        "s3uq18",
+        "s4-q18",
+        "s4nq18",
+        "usado",
+        "reembalado",
+        "suporte",
+        "controle remoto",
+        "defletor",
+        "127v",
+        "110v"
+      ],
+      "webcontinental_slugs": [
+        "ar-condicionado-lg-dual-inverter-ai-voice-18000-btus-quente-e-frio-220v-s3-w18kl31c-010101001j91824221",
+        "ar-condicionado-lg-dual-inverter-ai-voice-18-000-btus-quente-frio-220v-005042001363",
+        "ar-condicionado-lg-18000-btus-quente-e-frio-220v-s3-w18kl31c-003082005111"
+      ],
+      "webcontinental_queries": [
+        "LG Dual Inverter 18000 Quente e Frio",
+        "S3-W18KL31"
+      ],
+      "buscape_urls": [
+        "https://www.buscape.com.br/ar-condicionado/ar-condicionado-split-hi-wall-lg-dual-inverter-voice-uv-nano-18000-btus-quente-frio-inverter-s3-w18kl31a"
+      ]
+    }
+  ]
+}
