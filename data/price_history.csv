@@ -1,0 +1,3 @@
+timestamp_utc,product_id,btus,status,best_price,best_store,webcontinental_price,lg_official_price,alert_sent
+2026-12-31T00:12:18+00:00,suite_9000_qf,9000,ACIMA_DA_META,2541.25,Fast Shop,2570.13,,false
+2026-12-31T00:12:18+00:00,sala_18000_qf,18000,ACIMA_DA_META,3899.00,WebContinental (Estoque Próprio),3899.00,3900.80,false
