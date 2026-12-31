@@ -1,10 +1,10 @@
 {
-  "updated_at_utc": "2026-12-31T07:20:19+00:00",
+  "updated_at_utc": "2026-12-31T18:43:46+00:00",
   "products": {
     "suite_9000_qf": {
       "last_alerted_price": null,
       "last_alerted_status": null,
-      "latest_checked_at": "2026-12-31T07:20:19+00:00",
+      "latest_checked_at": "2026-12-31T18:43:46+00:00",
       "latest_best_price": 2541.25,
       "latest_best_store": "Fast Shop",
       "latest_webcontinental_price": 2570.13,
@@ -13,7 +13,7 @@
     "sala_18000_qf": {
       "last_alerted_price": null,
       "last_alerted_status": null,
-      "latest_checked_at": "2026-12-31T07:20:19+00:00",
+      "latest_checked_at": "2026-12-31T18:43:46+00:00",
       "latest_best_price": 3899.0,
       "latest_best_store": "WebContinental (Estoque Próprio)",
       "latest_webcontinental_price": 3899.0,
