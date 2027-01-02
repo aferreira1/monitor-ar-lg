@@ -23,3 +23,5 @@ timestamp_utc,product_id,btus,status,best_price,best_store,webcontinental_price,
 2027-01-02T07:07:05+00:00,sala_18000_qf,18000,ACIMA_DA_META,3899.00,WebContinental (Estoque Próprio),3899.00,3900.80,false
 2027-01-02T17:24:39+00:00,suite_9000_qf,9000,ACIMA_DA_META,2570.13,WebContinental (Marketplace),2570.13,,false
 2027-01-02T17:24:39+00:00,sala_18000_qf,18000,ACIMA_DA_META,3899.00,WebContinental (Estoque Próprio),3899.00,3900.80,false
+2027-01-02T20:16:37+00:00,suite_9000_qf,9000,ACIMA_DA_META,2570.13,WebContinental (Marketplace),2570.13,,false
+2027-01-02T20:16:37+00:00,sala_18000_qf,18000,ACIMA_DA_META,3899.00,WebContinental (Estoque Próprio),3899.00,3900.80,false
